@@ -152,6 +152,15 @@ Validation happens on **both** sides: the frontend for a better user experience,
 - In the local DB, ran `UPDATE students SET email='<normal-user gmail>' WHERE student_id=1;`, so my **normal-user** Gmail owns Aarav Sharma (MT2021001, graduated 2023) and can register itself.
 - The real Gmail addresses are kept out of git on purpose. The committed `insert_alumni_data.sql` still has the dummy `alumni.user.demo@gmail.com`, so after re-running the insert script, the UPDATE above must be run again.
 
+## Step 10 – End-to-end test with real Google login (2026-12-07)
+
+- Logged in with the normal-user Gmail via Google OAuth, searched 2023 + "aar", and registered Aarav Sharma (MT2021001).
+- Verified in MySQL:
+  - a new `alumni` row (id 2, student_id 1)
+  - a new `alumni_education` row (M.Tech, IIITB, 2021–2023) linked to alumni_id 2
+- Result: the full stack works with real Google OAuth: browser → React → Spring Security (Google) → service → JPA → MySQL.
+- Reset for a fresh demo: re-run create → alter → insert scripts, then run the `UPDATE students SET email=...` from Step 9 again.
+
 ---
 
 ## What I must do before the demo
