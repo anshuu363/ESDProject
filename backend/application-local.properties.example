@@ -1,0 +1,11 @@
+# Copy this file to "application-local.properties" (same folder) and fill in.
+# application-local.properties is git-ignored, so secrets never reach GitHub.
+
+spring.datasource.username=root
+spring.datasource.password=YOUR_MYSQL_PASSWORD
+
+spring.security.oauth2.client.registration.google.client-id=YOUR_CLIENT_ID.apps.googleusercontent.com
+spring.security.oauth2.client.registration.google.client-secret=YOUR_CLIENT_SECRET
+
+# Gmail account(s) that should be ADMIN (comma separated). All others = USER.
+app.security.admin-emails=your.admin.account@gmail.com

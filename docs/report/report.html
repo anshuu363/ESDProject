@@ -1,0 +1,586 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Alumni Registration – Project Report</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1d2433; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+h1 { font-size: 22pt; margin: 0 0 6px; }
+h2 { font-size: 15pt; border-bottom: 2px solid #2f5bea; padding-bottom: 4px; margin: 26px 0 10px; page-break-after: avoid; }
+h3 { font-size: 12pt; margin: 18px 0 6px; color: #2448bf; page-break-after: avoid; }
+p { margin: 6px 0; }
+a { color: #2448bf; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+th, td { border: 1px solid #d0d5dd; padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: #eef2ff; }
+code { font-family: Menlo, Consolas, monospace; font-size: 8.6pt; background: #f2f4f7; padding: 0 3px; border-radius: 3px; }
+pre { font-family: Menlo, Consolas, monospace; font-size: 7.6pt; background: #f8f9fb; border: 1px solid #e3e7ee; padding: 8px 10px; white-space: pre-wrap; line-height: 1.35; border-radius: 4px; }
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+.cover .sub { font-size: 13pt; color: #475467; margin: 4px 0 30px; }
+.cover table { width: auto; font-size: 11pt; } .cover td { border: none; padding: 4px 16px 4px 0; }
+.cover td:first-child { color: #667085; }
+.box { border-left: 4px solid #2f5bea; background: #f5f7ff; padding: 8px 12px; margin: 10px 0; }
+.page-break { page-break-before: always; }
+.diagram { width: 100%; height: auto; margin: 6px 0 4px; }
+.cls { fill: #fff; stroke: #344054; stroke-width: 1.2; }
+.cls-head { fill: #e0e7ff; stroke: #344054; stroke-width: 1.2; }
+.cls-name { font: bold 13px Arial; text-anchor: middle; fill: #1d2433; }
+.cls-attr { font: 11.5px Menlo, monospace; fill: #1d2433; }
+.assoc { stroke: #344054; stroke-width: 1.3; }
+.diamond { fill: #344054; }
+.mult { font: 11px Arial; fill: #b42318; font-weight: bold; text-anchor: middle; }
+.role { font: italic 10.5px Arial; fill: #475467; }
+.tier { fill: #f8f9fb; stroke: #344054; stroke-width: 1.3; rx: 8; }
+.tier-g { fill: #fff8e6; }
+.layer { fill: #eef2ff; stroke: #98a2b3; } .layer-err { fill: #fef3f2; }
+.tier-t { font: bold 14px Arial; text-anchor: middle; }
+.tier-s { font: 11.5px Arial; text-anchor: middle; fill: #344054; }
+.flow { stroke: #2f5bea; stroke-width: 2; }
+.caption { text-align: center; font-size: 9pt; color: #667085; margin-bottom: 10px; }
+ol li, ul li { margin: 2px 0; }
+.small { font-size: 9pt; color: #475467; }
+</style></head><body>
+
+<div class="cover">
+  <div class="small">CSE513B · Enterprise Software Development · Mini Project</div>
+  <h1>Alumni Registration – Project Report</h1>
+  <div class="sub">Academic ERP · Use Case 8.2</div>
+  <table>
+    <tr><td>Use case</td><td><b>8.2 Alumni Registration</b> (Academic ERP – Alumni &amp; Placement)</td></tr>
+    <tr><td>Student</td><td>Anshuman Joshi</td></tr>
+    <tr><td>Stack</td><td>Spring Boot 3.4 (Java 21) · React 18 + Vite · MySQL · Google OAuth 2.0</td></tr>
+    <tr><td>GitHub repository</td><td><a href="https://github.com/anshuu363/ESDProject">https://github.com/anshuu363/ESDProject</a></td></tr>
+    <tr><td>Date</td><td>07 December 2026</td></tr>
+  </table>
+</div>
+
+<h2>1. Problem statement and scope</h2>
+<div class="box"><b>Use case 8.2 – Alumni Registration.</b> Allow alumni registration by searching for graduation year
+and name of the alumni. Also add further details such as contact information, further educational qualifications,
+and all organisations (drop-down select) worked/working for, along with positions.</div>
+<p><b>Interpretation used in this project:</b></p>
+<ol>
+ <li><b>Search</b>: the user selects a graduation year and types part of a name. Only <i>graduated</i> students
+     (graduation year ≤ current year) are returned, and each result shows whether the student is already registered.</li>
+ <li><b>Register</b>: the user picks a result and enters contact information (e-mail, phone), any number of further
+     education entries, and any number of organisations chosen from a <b>drop-down</b>, with position, joining date
+     and leaving date (or "currently working").</li>
+ <li>Everything is saved atomically in one transaction.</li>
+</ol>
+<p><b>Roles (RBAC)</b>, as required by Deliverable 1(c)–(d), use separate Google accounts:</p>
+<table>
+<tr><th>Role</th><th>Actor</th><th>Permissions</th></tr>
+<tr><td><b>ADMIN</b></td><td>Outreach department employee (e-mail listed in <code>app.security.admin-emails</code>)</td>
+<td>Search, register <i>any</i> graduate, view all alumni, view any profile, delete a wrong registration</td></tr>
+<tr><td><b>USER</b></td><td>Alumnus / graduate (any other Google account)</td>
+<td>Search, register <i>only their own</i> student record (student e-mail = Google e-mail), view own profile</td></tr>
+</table>
+
+<h2>2. Technology stack</h2>
+<table>
+<tr><th>Layer</th><th>Technology</th></tr>
+<tr><td>Frontend</td><td>React 18, React Router 6, axios, Vite 6 (dev server with <code>/api</code> proxy)</td></tr>
+<tr><td>Backend</td><td>Spring Boot 3.4.1, Java 21, Spring Web, Spring Data JPA (Hibernate 6), Bean Validation, Lombok</td></tr>
+<tr><td>Security</td><td>Spring Security 6, OAuth2 Client (Google OpenID Connect), method security, CSRF cookie</td></tr>
+<tr><td>Database</td><td>MySQL 8/9 (InnoDB); H2 in-memory for automated tests</td></tr>
+<tr><td>Build / test</td><td>Maven, JUnit 5, MockMvc, spring-security-test; npm</td></tr>
+</table>
+
+<h2>3. System architecture</h2>
+
+<svg viewBox="0 0 1000 300" class="diagram" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="90" width="190" height="120" class="tier"/>
+  <text x="105" y="118" class="tier-t">Browser</text>
+  <text x="105" y="140" class="tier-s">React 18 + Vite (5173)</text>
+  <text x="105" y="160" class="tier-s">React Router, axios</text>
+  <text x="105" y="180" class="tier-s">AuthContext / pages</text>
+
+  <rect x="260" y="20" width="500" height="260" class="tier"/>
+  <text x="510" y="44" class="tier-t">Spring Boot 3.4 (8080)</text>
+  <rect x="280" y="58" width="460" height="34" class="layer"/><text x="510" y="80" class="tier-s">Spring Security filter chain: OAuth2 login · RBAC · CSRF · 401/403 JSON</text>
+  <rect x="280" y="100" width="460" height="34" class="layer"/><text x="510" y="122" class="tier-s">Controllers (REST, @Valid, @PreAuthorize) ⇄ DTOs</text>
+  <rect x="280" y="142" width="460" height="34" class="layer"/><text x="510" y="164" class="tier-s">Services (business rules, @Transactional) + Mapper</text>
+  <rect x="280" y="184" width="460" height="34" class="layer"/><text x="510" y="206" class="tier-s">Repositories (Spring Data JPA) → Entities (Hibernate ORM)</text>
+  <rect x="280" y="226" width="460" height="34" class="layer layer-err"/><text x="510" y="248" class="tier-s">GlobalExceptionHandler (@RestControllerAdvice)</text>
+
+  <rect x="820" y="150" width="170" height="100" class="tier"/>
+  <text x="905" y="180" class="tier-t">MySQL</text>
+  <text x="905" y="202" class="tier-s">academic_erp</text>
+  <text x="905" y="222" class="tier-s">7 tables</text>
+
+  <rect x="820" y="20" width="170" height="80" class="tier tier-g"/>
+  <text x="905" y="52" class="tier-t">Google</text>
+  <text x="905" y="74" class="tier-s">OAuth 2.0 / OIDC</text>
+
+  <line x1="200" y1="150" x2="260" y2="150" class="flow"/>
+  <text x="230" y="142" class="mult">/api (proxy)</text>
+  <line x1="760" y1="200" x2="820" y2="200" class="flow"/>
+  <text x="790" y="192" class="mult">JDBC</text>
+  <line x1="760" y1="60" x2="820" y2="60" class="flow"/>
+  <text x="790" y="52" class="mult">OIDC</text>
+</svg>
+<div class="caption">Figure: three-tier architecture and the backend layers</div>
+<p>The React app calls <code>/api/**</code> through the Vite proxy, so the browser sees a single origin. The
+session cookie and CSRF cookie therefore work without CORS. The backend follows the layered design covered in class:
+<b>Controller → Service → Repository → Entity</b>. DTOs (Java records) are used at the REST boundary, and a
+<b>Mapper</b> converts between DTOs and entities, so JPA entities never leak into the API.</p>
+
+<h2 class="page-break">4. Database design (Deliverable #2)</h2>
+<p>The same content is also delivered as the standalone <code>docs/Database_Design.pdf</code>.</p>
+
+<h2>4.1 Conceptual design (class diagram)</h2>
+<p>Only the classes needed for use case 8.2 are taken from the Academic-ERP UML. Attributes are shown without
+surrogate ids and foreign keys, since those belong to the logical design.</p>
+<svg viewBox="0 0 1070 560" class="diagram" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="200" height="108" class="cls"/><rect x="20" y="20" width="200" height="26" class="cls-head"/><text x="120.0" y="38" class="cls-name">Domain</text><text x="30" y="66" class="cls-attr">program : String</text><text x="30" y="83" class="cls-attr">batch : String</text><text x="30" y="100" class="cls-attr">capacity : int</text><text x="30" y="117" class="cls-attr">qualification : String</text><rect x="20" y="330" width="200" height="125" class="cls"/><rect x="20" y="330" width="200" height="26" class="cls-head"/><text x="120.0" y="348" class="cls-name">Specialisation</text><text x="30" y="376" class="cls-attr">code : String {unique}</text><text x="30" y="393" class="cls-attr">name : String</text><text x="30" y="410" class="cls-attr">description : String</text><text x="30" y="427" class="cls-attr">year : int</text><text x="30" y="444" class="cls-attr">creditsRequired : int</text><rect x="290" y="110" width="230" height="176" class="cls"/><rect x="290" y="110" width="230" height="26" class="cls-head"/><text x="405.0" y="128" class="cls-name">Student</text><text x="300" y="156" class="cls-attr">rollNumber : String {unique}</text><text x="300" y="173" class="cls-attr">firstName : String</text><text x="300" y="190" class="cls-attr">lastName : String</text><text x="300" y="207" class="cls-attr">email : String {unique}</text><text x="300" y="224" class="cls-attr">photographPath : String</text><text x="300" y="241" class="cls-attr">cgpa : decimal</text><text x="300" y="258" class="cls-attr">totalCredits : int</text><text x="300" y="275" class="cls-attr">graduationYear : int</text><rect x="590" y="150" width="190" height="74" class="cls"/><rect x="590" y="150" width="190" height="26" class="cls-head"/><text x="685.0" y="168" class="cls-name">Alumni</text><text x="600" y="196" class="cls-attr">email : String {unique}</text><text x="600" y="213" class="cls-attr">contactNumber : String</text><rect x="840" y="20" width="210" height="125" class="cls"/><rect x="840" y="20" width="210" height="26" class="cls-head"/><text x="945.0" y="38" class="cls-name">AlumniEducation</text><text x="850" y="66" class="cls-attr">degree : String</text><text x="850" y="83" class="cls-attr">collegeName : String</text><text x="850" y="100" class="cls-attr">joiningYear : int</text><text x="850" y="117" class="cls-attr">passingYear : int</text><text x="850" y="134" class="cls-attr">address : String</text><rect x="840" y="330" width="210" height="91" class="cls"/><rect x="840" y="330" width="210" height="26" class="cls-head"/><text x="945.0" y="348" class="cls-name">AlumniOrganisation</text><text x="850" y="376" class="cls-attr">position : String</text><text x="850" y="393" class="cls-attr">joiningDate : Date</text><text x="850" y="410" class="cls-attr">leavingDate : Date [0..1]</text><rect x="590" y="450" width="190" height="74" class="cls"/><rect x="590" y="450" width="190" height="26" class="cls-head"/><text x="685.0" y="468" class="cls-name">Organisation</text><text x="600" y="496" class="cls-attr">name : String {unique}</text><text x="600" y="513" class="cls-attr">address : String</text><line x1="290" y1="160" x2="220" y2="80" class="assoc"/><text x="282" y="178" class="mult">*</text><text x="242" y="74" class="mult">0..1</text><text x="246" y="146" class="role">belongs to</text><line x1="290" y1="300" x2="220" y2="390" class="assoc"/><text x="284" y="290" class="mult">*</text><text x="242" y="400" class="mult">0..1</text><text x="226" y="424" class="role">specialises in</text><line x1="520" y1="200" x2="590" y2="200" class="assoc"/><text x="526" y="193" class="mult">1</text><text x="562" y="193" class="mult">0..1</text><text x="528" y="218" class="role">registers as</text><line x1="780" y1="175" x2="840" y2="85" class="assoc"/><polygon points="780.0,175.0 789.2,170.3 790.0,160.0 780.8,164.7" class="diamond"/><text x="784" y="160" class="mult">1</text><text x="812" y="98" class="mult">0..*</text><line x1="780" y1="215" x2="840" y2="380" class="assoc"/><polygon points="780.0,215.0 778.4,225.2 786.2,231.9 787.8,221.7" class="diamond"/><text x="786" y="236" class="mult">1</text><text x="812" y="368" class="mult">0..*</text><line x1="840" y1="410" x2="780" y2="490" class="assoc"/><text x="818" y="428" class="mult">*</text><text x="786" y="484" class="mult">1</text><text x="800" y="462" class="role">at</text></svg>
+<div class="caption">Figure: conceptual class diagram for Alumni Registration (filled diamond = composition)</div>
+<ul>
+ <li><b>Student – Domain / Specialisation</b>: many students belong to at most one domain and one specialisation.</li>
+ <li><b>Student – Alumni (1 : 0..1)</b>: a graduated student may be registered as alumni <i>at most once</i>.</li>
+ <li><b>Alumni ◆ AlumniEducation / AlumniOrganisation (composition)</b>: the details have no meaning without their
+     alumni and are created and deleted together with it.</li>
+ <li><b>AlumniOrganisation</b> is the <i>association class</i> of the many-to-many relationship between Alumni and
+     Organisation. It carries <code>position</code>, <code>joiningDate</code> and <code>leavingDate</code>.</li>
+</ul>
+
+<h2 class="page-break">4.2 Logical design (OR mapping)</h2>
+<div class="box"><b>Mapping rules applied</b>
+<ol>
+ <li>Each class becomes a table, and each simple attribute becomes a column (camelCase → snake_case).</li>
+ <li>Every table gets a surrogate primary key (<code>INT AUTO_INCREMENT</code>), as in the UML.</li>
+ <li>A many-to-one association becomes a foreign key on the "many" side (e.g. <code>students.domain</code>).</li>
+ <li>A one-to-zero-or-one association becomes a foreign key plus a <b>UNIQUE</b> constraint (<code>alumni.student_id</code>).</li>
+ <li>Composition becomes an FK with <b>ON DELETE CASCADE</b> from the part to the whole.</li>
+ <li>The M:N association with attributes becomes an associative table, <code>alumni_organisation</code>, with two FKs.</li>
+ <li>Object-level invariants (e.g. joining ≤ passing) become CHECK constraints.</li>
+ <li>In JPA the same mapping is expressed with <code>@Entity/@Table/@Column</code>, <code>@ManyToOne</code>,
+     <code>@OneToOne(unique)</code> and <code>@OneToMany(cascade = ALL, orphanRemoval = true)</code>.</li>
+</ol></div>
+<h3>Domain → <code>domains</code></h3><table><tr><th style='width:26%'>Column</th><th style='width:20%'>Type</th><th style='width:8%'>Key</th><th>Constraints / notes</th></tr><tr><td><code>domain_id</code></td><td>INT AUTO_INCREMENT</td><td>PK</td><td>surrogate key</td></tr><tr><td><code>program</code></td><td>VARCHAR(100)</td><td></td><td>NOT NULL; UNIQUE(program, batch)</td></tr><tr><td><code>batch</code></td><td>VARCHAR(20)</td><td></td><td>NOT NULL</td></tr><tr><td><code>capacity</code></td><td>INT</td><td></td><td>NOT NULL, CHECK capacity &gt; 0</td></tr><tr><td><code>qualification</code></td><td>VARCHAR(255)</td><td></td><td></td></tr></table><h3>Specialisation → <code>specialisation</code></h3><table><tr><th style='width:26%'>Column</th><th style='width:20%'>Type</th><th style='width:8%'>Key</th><th>Constraints / notes</th></tr><tr><td><code>specialisation_id</code></td><td>INT AUTO_INCREMENT</td><td>PK</td><td></td></tr><tr><td><code>code</code></td><td>VARCHAR(20)</td><td></td><td>NOT NULL, UNIQUE</td></tr><tr><td><code>name</code></td><td>VARCHAR(100)</td><td></td><td>NOT NULL</td></tr><tr><td><code>description</code></td><td>VARCHAR(255)</td><td></td><td></td></tr><tr><td><code>year</code></td><td>INT</td><td></td><td></td></tr><tr><td><code>credits_required</code></td><td>INT</td><td></td><td></td></tr></table><h3>Student → <code>students</code></h3><table><tr><th style='width:26%'>Column</th><th style='width:20%'>Type</th><th style='width:8%'>Key</th><th>Constraints / notes</th></tr><tr><td><code>student_id</code></td><td>INT AUTO_INCREMENT</td><td>PK</td><td></td></tr><tr><td><code>roll_number</code></td><td>VARCHAR(20)</td><td></td><td>NOT NULL, UNIQUE</td></tr><tr><td><code>first_name / last_name</code></td><td>VARCHAR(50)</td><td></td><td>first_name NOT NULL</td></tr><tr><td><code>email</code></td><td>VARCHAR(100)</td><td></td><td>NOT NULL, UNIQUE</td></tr><tr><td><code>photograph_path</code></td><td>VARCHAR(255)</td><td></td><td>file path (not BLOB)</td></tr><tr><td><code>cgpa</code></td><td>DECIMAL(4,2)</td><td></td><td>CHECK 0 ≤ cgpa ≤ 4</td></tr><tr><td><code>total_credits, graduation_year</code></td><td>INT</td><td></td><td>INDEX on graduation_year</td></tr><tr><td><code>domain</code></td><td>INT</td><td>FK1</td><td>→ domains(domain_id) ON DELETE SET NULL</td></tr><tr><td><code>specialisation</code></td><td>INT</td><td>FK2</td><td>→ specialisation ON DELETE SET NULL</td></tr><tr><td><code>placement_id</code></td><td>INT</td><td>(FK3)</td><td>kept from UML; Placement is out of scope, so no FK constraint</td></tr></table><h3>Organisation → <code>organisations</code></h3><table><tr><th style='width:26%'>Column</th><th style='width:20%'>Type</th><th style='width:8%'>Key</th><th>Constraints / notes</th></tr><tr><td><code>id</code></td><td>INT AUTO_INCREMENT</td><td>PK</td><td></td></tr><tr><td><code>name</code></td><td>VARCHAR(150)</td><td></td><td>NOT NULL, UNIQUE</td></tr><tr><td><code>address</code></td><td>VARCHAR(255)</td><td></td><td></td></tr></table><h3>Alumni → <code>alumni</code></h3><table><tr><th style='width:26%'>Column</th><th style='width:20%'>Type</th><th style='width:8%'>Key</th><th>Constraints / notes</th></tr><tr><td><code>id</code></td><td>INT AUTO_INCREMENT</td><td>PK</td><td></td></tr><tr><td><code>email</code></td><td>VARCHAR(100)</td><td></td><td>NOT NULL, UNIQUE</td></tr><tr><td><code>contact_number</code></td><td>VARCHAR(15)</td><td></td><td>NOT NULL</td></tr><tr><td><code>student_id</code></td><td>INT</td><td>FK1</td><td>NOT NULL, UNIQUE (1:0..1) → students ON DELETE CASCADE</td></tr></table><h3>AlumniEducation → <code>alumni_education</code></h3><table><tr><th style='width:26%'>Column</th><th style='width:20%'>Type</th><th style='width:8%'>Key</th><th>Constraints / notes</th></tr><tr><td><code>id</code></td><td>INT AUTO_INCREMENT</td><td>PK</td><td></td></tr><tr><td><code>alumni_id</code></td><td>INT</td><td>FK1</td><td>NOT NULL → alumni(id) ON DELETE CASCADE</td></tr><tr><td><code>degree</code></td><td>VARCHAR(100)</td><td></td><td>NOT NULL</td></tr><tr><td><code>joining_year, passing_year</code></td><td>INT</td><td></td><td>NOT NULL, CHECK joining_year ≤ passing_year</td></tr><tr><td><code>college_name</code></td><td>VARCHAR(150)</td><td></td><td>NOT NULL</td></tr><tr><td><code>address</code></td><td>VARCHAR(255)</td><td></td><td></td></tr></table><h3>AlumniOrganisation → <code>alumni_organisation</code></h3><table><tr><th style='width:26%'>Column</th><th style='width:20%'>Type</th><th style='width:8%'>Key</th><th>Constraints / notes</th></tr><tr><td><code>id</code></td><td>INT AUTO_INCREMENT</td><td>PK</td><td></td></tr><tr><td><code>organisation</code></td><td>INT</td><td>FK1</td><td>NOT NULL → organisations(id) ON DELETE RESTRICT</td></tr><tr><td><code>alumni_id</code></td><td>INT</td><td>FK2</td><td>NOT NULL → alumni(id) ON DELETE CASCADE</td></tr><tr><td><code>position</code></td><td>VARCHAR(100)</td><td></td><td>NOT NULL</td></tr><tr><td><code>joining_date</code></td><td>DATE</td><td></td><td>NOT NULL</td></tr><tr><td><code>leaving_date</code></td><td>DATE</td><td></td><td>NULL = currently working; CHECK ≥ joining_date</td></tr></table>
+
+<h2 class="page-break">4.3 Implementation design (SQL scripts)</h2>
+<p>Scripts are in <code>/database</code> and run in this order. Tables are created first and all constraints are
+added afterwards. This lets data be loaded in any order, keeps each script focused on a single concern, and lets
+<code>create</code> be re-run safely (it drops tables in reverse dependency order). Hibernate runs with
+<code>ddl-auto=validate</code>: the scripts own the schema, and the application only verifies it at start-up.</p>
+<h3>create_alumni_tables.sql</h3><pre>-- =====================================================================
+-- create_alumni_tables.sql
+-- Use case 8.2 : Alumni Registration (Academic ERP)
+-- Creates ONLY the tables needed for this use case (subset of the
+-- Academic-ERP UML). Constraints between tables (foreign keys, unique
+-- and check constraints) are added separately in alter_alumni_tables.sql
+-- Run order: create_alumni_tables.sql -&gt; alter_alumni_tables.sql -&gt; insert_alumni_data.sql
+-- =====================================================================
+
+CREATE DATABASE IF NOT EXISTS academic_erp
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE academic_erp;
+
+-- Drop in reverse dependency order so the script can be re-run safely
+DROP TABLE IF EXISTS alumni_organisation;
+DROP TABLE IF EXISTS alumni_education;
+DROP TABLE IF EXISTS alumni;
+DROP TABLE IF EXISTS organisations;
+DROP TABLE IF EXISTS students;
+DROP TABLE IF EXISTS specialisation;
+DROP TABLE IF EXISTS domains;
+
+-- ---------------------------------------------------------------------
+-- Domains (program a student is admitted to, e.g. M.Tech CSE)
+-- ---------------------------------------------------------------------
+CREATE TABLE domains (
+    domain_id      INT          NOT NULL AUTO_INCREMENT,
+    program        VARCHAR(100) NOT NULL,
+    batch          VARCHAR(20)  NOT NULL,
+    capacity       INT          NOT NULL,
+    qualification  VARCHAR(255),
+    PRIMARY KEY (domain_id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Specialisation (e.g. Theory &amp; Systems, Data Science)
+-- ---------------------------------------------------------------------
+CREATE TABLE specialisation (
+    specialisation_id INT          NOT NULL AUTO_INCREMENT,
+    code              VARCHAR(20)  NOT NULL,
+    name              VARCHAR(100) NOT NULL,
+    description       VARCHAR(255),
+    year              INT,
+    credits_required  INT,
+    PRIMARY KEY (specialisation_id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Students (graduated students are searched during alumni registration)
+-- placement_id is kept as in the UML; its FK is not created because the
+-- Placement table is outside the scope of use case 8.2.
+-- ---------------------------------------------------------------------
+CREATE TABLE students (
+    student_id       INT           NOT NULL AUTO_INCREMENT,
+    roll_number      VARCHAR(20)   NOT NULL,
+    first_name       VARCHAR(50)   NOT NULL,
+    last_name        VARCHAR(50),
+    email            VARCHAR(100)  NOT NULL,
+    photograph_path  VARCHAR(255),
+    cgpa             DECIMAL(4, 2),
+    total_credits    INT,
+    graduation_year  INT,
+    domain           INT,
+    specialisation   INT,
+    placement_id     INT,
+    PRIMARY KEY (student_id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Organisations (source of the drop-down list)
+-- ---------------------------------------------------------------------
+CREATE TABLE organisations (
+    id       INT          NOT NULL AUTO_INCREMENT,
+    name     VARCHAR(150) NOT NULL,
+    address  VARCHAR(255),
+    PRIMARY KEY (id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Alumni (one row per registered graduate)
+-- ---------------------------------------------------------------------
+CREATE TABLE alumni (
+    id              INT          NOT NULL AUTO_INCREMENT,
+    email           VARCHAR(100) NOT NULL,
+    contact_number  VARCHAR(15)  NOT NULL,
+    student_id      INT          NOT NULL,
+    PRIMARY KEY (id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Alumni_Education (further educational qualifications)
+-- ---------------------------------------------------------------------
+CREATE TABLE alumni_education (
+    id            INT          NOT NULL AUTO_INCREMENT,
+    alumni_id     INT          NOT NULL,
+    degree        VARCHAR(100) NOT NULL,
+    passing_year  INT          NOT NULL,
+    joining_year  INT          NOT NULL,
+    college_name  VARCHAR(150) NOT NULL,
+    address       VARCHAR(255),
+    PRIMARY KEY (id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Alumni_Organisation (organisations worked / working for + position)
+-- leaving_date NULL  =&gt; currently working there
+-- ---------------------------------------------------------------------
+CREATE TABLE alumni_organisation (
+    id            INT          NOT NULL AUTO_INCREMENT,
+    organisation  INT          NOT NULL,
+    alumni_id     INT          NOT NULL,
+    position      VARCHAR(100) NOT NULL,
+    joining_date  DATE         NOT NULL,
+    leaving_date  DATE,
+    PRIMARY KEY (id)
+) ENGINE = InnoDB;
+</pre>
+<h3>alter_alumni_tables.sql</h3><pre>-- =====================================================================
+-- alter_alumni_tables.sql
+-- Adds integrity constraints (UNIQUE, CHECK, FOREIGN KEY) to the tables
+-- created by create_alumni_tables.sql. Keeping constraints in a separate
+-- script lets tables be created/loaded independently of their order.
+-- =====================================================================
+
+USE academic_erp;
+
+-- --------------------------- domains ---------------------------------
+ALTER TABLE domains
+    ADD CONSTRAINT uk_domains_program_batch UNIQUE (program, batch),
+    ADD CONSTRAINT chk_domains_capacity CHECK (capacity &gt; 0);
+
+-- ------------------------- specialisation ----------------------------
+ALTER TABLE specialisation
+    ADD CONSTRAINT uk_specialisation_code UNIQUE (code);
+
+-- --------------------------- students --------------------------------
+ALTER TABLE students
+    ADD CONSTRAINT uk_students_roll_number UNIQUE (roll_number),
+    ADD CONSTRAINT uk_students_email UNIQUE (email),
+    ADD CONSTRAINT chk_students_cgpa CHECK (cgpa IS NULL OR (cgpa &gt;= 0 AND cgpa &lt;= 4)),
+    ADD CONSTRAINT fk_students_domain
+        FOREIGN KEY (domain) REFERENCES domains (domain_id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    ADD CONSTRAINT fk_students_specialisation
+        FOREIGN KEY (specialisation) REFERENCES specialisation (specialisation_id)
+        ON UPDATE CASCADE ON DELETE SET NULL;
+
+-- Index used by the &quot;search by graduation year + name&quot; query
+CREATE INDEX idx_students_graduation_year ON students (graduation_year);
+
+-- ------------------------- organisations -----------------------------
+ALTER TABLE organisations
+    ADD CONSTRAINT uk_organisations_name UNIQUE (name);
+
+-- ---------------------------- alumni ---------------------------------
+-- A student can be registered as alumni only once (1 : 0..1)
+ALTER TABLE alumni
+    ADD CONSTRAINT uk_alumni_student UNIQUE (student_id),
+    ADD CONSTRAINT uk_alumni_email UNIQUE (email),
+    ADD CONSTRAINT fk_alumni_student
+        FOREIGN KEY (student_id) REFERENCES students (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE;
+
+-- ------------------------ alumni_education ---------------------------
+ALTER TABLE alumni_education
+    ADD CONSTRAINT chk_alumni_education_years CHECK (joining_year &lt;= passing_year),
+    ADD CONSTRAINT fk_alumni_education_alumni
+        FOREIGN KEY (alumni_id) REFERENCES alumni (id)
+        ON UPDATE CASCADE ON DELETE CASCADE;
+
+-- ----------------------- alumni_organisation -------------------------
+ALTER TABLE alumni_organisation
+    ADD CONSTRAINT chk_alumni_organisation_dates
+        CHECK (leaving_date IS NULL OR leaving_date &gt;= joining_date),
+    ADD CONSTRAINT fk_alumni_organisation_organisation
+        FOREIGN KEY (organisation) REFERENCES organisations (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_alumni_organisation_alumni
+        FOREIGN KEY (alumni_id) REFERENCES alumni (id)
+        ON UPDATE CASCADE ON DELETE CASCADE;
+</pre>
+<h3>insert_alumni_data.sql</h3><pre>-- =====================================================================
+-- insert_alumni_data.sql
+-- Seed / master data needed to demo use case 8.2 (Alumni Registration).
+-- NOTE: alumni.user.demo@gmail.com is the e-mail of the student record
+-- that the NORMAL USER Google account is allowed to register. Replace it
+-- with your real &quot;normal user&quot; Gmail before the demo (see README).
+-- =====================================================================
+
+USE academic_erp;
+
+-- ----------------------------- domains -------------------------------
+INSERT INTO domains (domain_id, program, batch, capacity, qualification) VALUES
+ (1, &#x27;M.Tech CSE&#x27;,  &#x27;2021&#x27;, 120, &#x27;B.Tech / B.E. in CSE or IT&#x27;),
+ (2, &#x27;M.Tech ECE&#x27;,  &#x27;2021&#x27;,  60, &#x27;B.Tech / B.E. in ECE or EEE&#x27;),
+ (3, &#x27;iM.Tech CSE&#x27;, &#x27;2018&#x27;, 150, &#x27;10+2 with Mathematics&#x27;),
+ (4, &#x27;iM.Tech ECE&#x27;, &#x27;2018&#x27;,  80, &#x27;10+2 with Mathematics&#x27;),
+ (5, &#x27;M.Sc Digital Society&#x27;, &#x27;2022&#x27;, 40, &#x27;Any Bachelor degree&#x27;);
+
+-- -------------------------- specialisation ---------------------------
+INSERT INTO specialisation (specialisation_id, code, name, description, year, credits_required) VALUES
+ (1, &#x27;TS&#x27;, &#x27;Theory &amp; Systems&#x27;, &#x27;Algorithms, OS, compilers, distributed systems&#x27;, 2021, 20),
+ (2, &#x27;DS&#x27;, &#x27;Data Science&#x27;,     &#x27;Machine learning, statistics, data engineering&#x27;,  2021, 20),
+ (3, &#x27;NC&#x27;, &#x27;Networking &amp; Communication&#x27;, &#x27;Networks, wireless, signal processing&#x27;, 2021, 20),
+ (4, &#x27;VLSI&#x27;, &#x27;VLSI Systems&#x27;,   &#x27;Digital / analog VLSI design&#x27;,                   2021, 20);
+
+-- ----------------------------- students ------------------------------
+-- graduation_year &lt;= current year  =&gt; graduated (eligible to register)
+-- graduation_year  &gt; current year  =&gt; still studying (exception flow)
+INSERT INTO students (student_id, roll_number, first_name, last_name, email, photograph_path,
+                      cgpa, total_credits, graduation_year, domain, specialisation, placement_id) VALUES
+ (1,  &#x27;MT2021001&#x27;,  &#x27;Aarav&#x27;,   &#x27;Sharma&#x27;,  &#x27;alumni.user.demo@gmail.com&#x27;,  &#x27;uploads/students/MT2021001.jpg&#x27;, 3.45, 72, 2023, 1, 1, NULL),
+ (2,  &#x27;MT2021002&#x27;,  &#x27;Riya&#x27;,    &#x27;Verma&#x27;,   &#x27;riya.verma@iiitb.example&#x27;,    &#x27;uploads/students/MT2021002.jpg&#x27;, 3.70, 72, 2023, 1, 2, NULL),
+ (3,  &#x27;MT2021003&#x27;,  &#x27;Rahul&#x27;,   &#x27;Nair&#x27;,    &#x27;rahul.nair@iiitb.example&#x27;,    &#x27;uploads/students/MT2021003.jpg&#x27;, 3.10, 70, 2023, 2, 3, NULL),
+ (4,  &#x27;IMT2018001&#x27;, &#x27;Priya&#x27;,   &#x27;Iyer&#x27;,    &#x27;priya.iyer@iiitb.example&#x27;,    &#x27;uploads/students/IMT2018001.jpg&#x27;, 3.82, 180, 2023, 3, 2, NULL),
+ (5,  &#x27;IMT2018002&#x27;, &#x27;Karan&#x27;,   &#x27;Mehta&#x27;,   &#x27;karan.mehta@iiitb.example&#x27;,   &#x27;uploads/students/IMT2018002.jpg&#x27;, 2.95, 176, 2023, 4, 4, NULL),
+ (6,  &#x27;MT2020011&#x27;,  &#x27;Sneha&#x27;,   &#x27;Kulkarni&#x27;,&#x27;sneha.kulkarni@iiitb.example&#x27;,&#x27;uploads/students/MT2020011.jpg&#x27;, 3.55, 72, 2022, 1, 1, NULL),
+ (7,  &#x27;MT2020012&#x27;,  &#x27;Arjun&#x27;,   &#x27;Reddy&#x27;,   &#x27;arjun.reddy@iiitb.example&#x27;,   &#x27;uploads/students/MT2020012.jpg&#x27;, 3.25, 72, 2022, 2, 3, NULL),
+ (8,  &#x27;MT2022021&#x27;,  &#x27;Ananya&#x27;,  &#x27;Das&#x27;,     &#x27;ananya.das@iiitb.example&#x27;,    &#x27;uploads/students/MT2022021.jpg&#x27;, 3.60, 72, 2024, 1, 2, NULL),
+ (9,  &#x27;MT2022022&#x27;,  &#x27;Rahul&#x27;,   &#x27;Gupta&#x27;,   &#x27;rahul.gupta@iiitb.example&#x27;,   &#x27;uploads/students/MT2022022.jpg&#x27;, 3.05, 70, 2024, 1, 1, NULL),
+ (10, &#x27;MS2023031&#x27;,  &#x27;Meera&#x27;,   &#x27;Pillai&#x27;,  &#x27;meera.pillai@iiitb.example&#x27;,  &#x27;uploads/students/MS2023031.jpg&#x27;, 3.40, 64, 2025, 5, NULL, NULL),
+ (11, &#x27;MT2025041&#x27;,  &#x27;Vikram&#x27;,  &#x27;Singh&#x27;,   &#x27;vikram.singh@iiitb.example&#x27;,  &#x27;uploads/students/MT2025041.jpg&#x27;, 3.20, 36, 2027, 1, 1, NULL),
+ (12, &#x27;MT2025042&#x27;,  &#x27;Isha&#x27;,    &#x27;Kapoor&#x27;,  &#x27;isha.kapoor@iiitb.example&#x27;,   &#x27;uploads/students/MT2025042.jpg&#x27;, 3.65, 36, 2027, 1, 2, NULL);
+
+-- --------------------------- organisations ---------------------------
+INSERT INTO organisations (id, name, address) VALUES
+ (1, &#x27;Google India&#x27;,        &#x27;RMZ Infinity, Old Madras Road, Bengaluru&#x27;),
+ (2, &#x27;Microsoft India&#x27;,     &#x27;Prestige Ferns Galaxy, Bellandur, Bengaluru&#x27;),
+ (3, &#x27;Amazon Development Centre&#x27;, &#x27;Bagmane Tech Park, Bengaluru&#x27;),
+ (4, &#x27;Infosys&#x27;,             &#x27;Electronics City, Bengaluru&#x27;),
+ (5, &#x27;Flipkart&#x27;,            &#x27;Embassy Tech Village, Bengaluru&#x27;),
+ (6, &#x27;Texas Instruments&#x27;,   &#x27;Bagmane Tech Park, Bengaluru&#x27;),
+ (7, &#x27;Goldman Sachs&#x27;,       &#x27;Crest, Helios Business Park, Bengaluru&#x27;),
+ (8, &#x27;IIIT Bangalore&#x27;,      &#x27;26/C, Electronics City, Bengaluru&#x27;);
+
+-- --------------------- sample registered alumni ----------------------
+-- Riya Verma (2023) is already registered =&gt; demonstrates the
+-- &quot;already registered&quot; exception flow when searched again.
+INSERT INTO alumni (id, email, contact_number, student_id) VALUES
+ (1, &#x27;riya.verma.alum@gmail.com&#x27;, &#x27;9876543210&#x27;, 2);
+
+INSERT INTO alumni_education (id, alumni_id, degree, passing_year, joining_year, college_name, address) VALUES
+ (1, 1, &#x27;PhD Computer Science&#x27;, 2028, 2023, &#x27;Indian Institute of Science&#x27;, &#x27;Bengaluru&#x27;);
+
+INSERT INTO alumni_organisation (id, organisation, alumni_id, position, joining_date, leaving_date) VALUES
+ (1, 3, 1, &#x27;Applied Scientist Intern&#x27;, &#x27;2023-07-01&#x27;, &#x27;2023-12-31&#x27;),
+ (2, 1, 1, &#x27;Research Engineer&#x27;,        &#x27;2024-01-15&#x27;, NULL);
+</pre>
+
+
+<h2 class="page-break">5. Backend design</h2>
+<h3>5.1 Packages (<code>backend/src/main/java/com/esd/erp</code>)</h3>
+<table>
+<tr><th>Package</th><th>Classes</th><th>Responsibility</th></tr>
+<tr><td>entity</td><td>Student, Domain, Specialisation, Organisation, Alumni, AlumniEducation, AlumniOrganisation</td><td>JPA mapping of the 7 tables</td></tr>
+<tr><td>repository</td><td>StudentRepository, AlumniRepository, OrganisationRepository</td><td>Spring Data JPA; JPQL <code>searchGraduates(year, name)</code> with fetch joins</td></tr>
+<tr><td>dto</td><td>AlumniRegistrationRequest, AlumniEducationRequest, AlumniOrganisationRequest, AlumniResponse, AlumniSummaryResponse, StudentSearchResponse, OrganisationResponse, CurrentUserResponse, ErrorResponse</td><td>API contracts + validation annotations</td></tr>
+<tr><td>mapper</td><td>AlumniMapper</td><td>Entity ↔ DTO conversion</td></tr>
+<tr><td>service</td><td>StudentService, AlumniService, OrganisationService</td><td>Business rules, <code>@Transactional</code></td></tr>
+<tr><td>controller</td><td>StudentController, AlumniController, AdminAlumniController, OrganisationController, AuthController</td><td>REST endpoints, <code>@Valid</code>, <code>@PreAuthorize</code></td></tr>
+<tr><td>security</td><td>RoleMappingOidcUserService, CurrentUser, Roles</td><td>Maps the Google e-mail to ROLE_ADMIN / ROLE_USER</td></tr>
+<tr><td>config</td><td>SecurityConfig, AppConfig</td><td>Filter chain, CSRF, JSON 401/403, Clock bean</td></tr>
+<tr><td>exception</td><td>GlobalExceptionHandler, ResourceNotFound, DuplicateResource, BusinessValidation, ForbiddenOperation</td><td>Uniform JSON errors, no 500 for expected errors</td></tr>
+</table>
+
+<h3>5.2 REST API</h3>
+<table>
+<tr><th>Method</th><th>Endpoint</th><th>Role</th><th>Description</th></tr>
+<tr><td>GET</td><td><code>/api/auth/me</code></td><td>public</td><td>Current user, name, picture, role</td></tr>
+<tr><td>POST</td><td><code>/api/auth/logout</code></td><td>any</td><td>Invalidate session</td></tr>
+<tr><td>GET</td><td><code>/api/students/graduates?year=&amp;name=</code></td><td>USER, ADMIN</td><td>Search graduates by year + name (with <code>alreadyRegistered</code> flag)</td></tr>
+<tr><td>GET</td><td><code>/api/students/{id}</code></td><td>USER, ADMIN</td><td>Student summary shown on the form</td></tr>
+<tr><td>GET</td><td><code>/api/organisations</code></td><td>USER, ADMIN</td><td>Organisation drop-down</td></tr>
+<tr><td>POST</td><td><code>/api/alumni</code></td><td>USER (own), ADMIN</td><td>Register alumni with educations and organisations → 201</td></tr>
+<tr><td>GET</td><td><code>/api/alumni/me</code></td><td>USER, ADMIN</td><td>Own alumni profile</td></tr>
+<tr><td>GET</td><td><code>/api/alumni/{id}</code></td><td>ADMIN or owner</td><td>Profile by id</td></tr>
+<tr><td>GET</td><td><code>/api/admin/alumni</code></td><td>ADMIN</td><td>List all alumni</td></tr>
+<tr><td>DELETE</td><td><code>/api/admin/alumni/{id}</code></td><td>ADMIN</td><td>Delete a registration (cascades details) → 204</td></tr>
+</table>
+<p class="small">Example request: <code>POST /api/alumni</code> with body
+<code>{"studentId":1,"email":"aarav@gmail.com","contactNumber":"9876543210","educations":[{"degree":"MBA","collegeName":"IIM Bangalore","joiningYear":2023,"passingYear":2025}],"organisations":[{"organisationId":1,"position":"SDE","joiningDate":"2023-07-01","leavingDate":null}]}</code></p>
+
+<h3>5.3 Registration algorithm (<code>AlumniService.register</code>)</h3>
+<ol>
+ <li>Load the student with its domain and specialisation, or throw <b>404</b>.</li>
+ <li>Check that the student has graduated (<code>graduation_year ≤ current year</code>), or throw <b>400</b>.</li>
+ <li>Ownership check: a USER may only register the record whose e-mail equals their Google e-mail, or the call
+     throws <b>403</b>.</li>
+ <li>Reject a duplicate student registration or an alumni e-mail already in use with <b>409</b>.</li>
+ <li>Validate the education rows: joining ≤ passing, joining year not in the future, passing year at most 7 years
+     ahead, no duplicates. Any failure throws <b>400</b>.</li>
+ <li>Load all selected organisations in one query; an unknown id throws <b>400</b>. Then validate the dates and
+     duplicates, and allow at most 3 "currently working" entries.</li>
+ <li>Build the <code>Alumni</code> aggregate and save it once. Cascade writes all child rows in the same transaction.</li>
+</ol>
+
+<h2 class="page-break">6. Security: Google OAuth 2.0 with RBAC</h2>
+<h3>6.1 Login flow</h3>
+<ol>
+ <li>The user clicks <b>Sign in with Google</b>, and the browser goes to <code>http://localhost:8080/oauth2/authorization/google</code>.</li>
+ <li>Spring Security redirects to Google's consent page (scopes <code>openid email profile</code>).</li>
+ <li>Google redirects back to <code>/login/oauth2/code/google?code=…</code>; Spring exchanges the code for an ID token.</li>
+ <li><code>RoleMappingOidcUserService</code> checks that the e-mail is verified, then assigns <b>ROLE_ADMIN</b> if
+     the e-mail is in <code>app.security.admin-emails</code>, otherwise <b>ROLE_USER</b>. The e-mail becomes the
+     principal name.</li>
+ <li>A server-side session is created (<code>JSESSIONID</code> cookie), and the user is redirected to the React app,
+     which calls <code>/api/auth/me</code> to read the name and role.</li>
+</ol>
+<h3>6.2 Authorization is enforced at three levels</h3>
+<table>
+<tr><th>Level</th><th>Where</th><th>Rule</th></tr>
+<tr><td>URL</td><td><code>SecurityConfig</code></td><td><code>/api/admin/**</code> needs ADMIN; <code>/api/**</code> needs login; <code>/api/auth/me</code> is public</td></tr>
+<tr><td>Method</td><td><code>@PreAuthorize</code> on controllers</td><td><code>hasRole('ADMIN')</code> on AdminAlumniController; <code>hasAnyRole('USER','ADMIN')</code> on register</td></tr>
+<tr><td>Data</td><td><code>AlumniService</code></td><td>A USER can register or view only their own record (ownership by e-mail)</td></tr>
+</table>
+<p>For the REST API, unauthenticated requests receive <b>401 JSON</b> instead of an HTML redirect, and a wrong role
+receives <b>403 JSON</b>. <b>CSRF</b> protection stays enabled: the token is sent in the <code>XSRF-TOKEN</code>
+cookie and echoed back by axios in the <code>X-XSRF-TOKEN</code> header. Secrets (DB password, Google client
+secret) are kept in the git-ignored <code>application-local.properties</code>.</p>
+
+<h2>7. Validation and exception handling</h2>
+<p>Validation runs on <b>both</b> sides: in React for immediate feedback, and in Spring, which is the real security
+boundary. All errors share one JSON shape:
+<code>{timestamp, status, error, message, path, fieldErrors}</code>.</p>
+<table>
+<tr><th>Situation</th><th>Exception</th><th>HTTP</th></tr>
+<tr><td>Invalid field (bad e-mail, phone not 10–14 digits, blank degree, future joining date, …)</td><td>MethodArgumentNotValidException</td><td>400 + fieldErrors</td></tr>
+<tr><td>Missing or invalid query parameter (no name, year = "abc")</td><td>MissingServletRequestParameter / TypeMismatch / HandlerMethodValidation</td><td>400</td></tr>
+<tr><td>Malformed JSON or bad date format</td><td>HttpMessageNotReadableException</td><td>400</td></tr>
+<tr><td>Searching a batch that has not graduated; student not graduated; joining &gt; passing; leaving &lt; joining; unknown organisation; duplicate rows</td><td>BusinessValidationException</td><td>400</td></tr>
+<tr><td>Not logged in</td><td>Security entry point</td><td>401</td></tr>
+<tr><td>USER registering someone else's record; USER calling an admin endpoint; missing CSRF token</td><td>ForbiddenOperation / AccessDenied</td><td>403</td></tr>
+<tr><td>Student, alumni or profile not found; unknown endpoint</td><td>ResourceNotFound / NoResourceFound</td><td>404</td></tr>
+<tr><td>Student already registered; alumni e-mail already used; DB unique-key race</td><td>DuplicateResource / DataIntegrityViolation</td><td>409</td></tr>
+<tr><td>Truly unexpected error (logged with stack trace, generic message to client)</td><td>Exception</td><td>500</td></tr>
+</table>
+
+<h2 class="page-break">8. Frontend design</h2>
+<table>
+<tr><th>Route</th><th>Page</th><th>Access</th><th>Purpose</th></tr>
+<tr><td><code>/login</code></td><td>LoginPage</td><td>public</td><td>Google sign-in; shows an error if login failed</td></tr>
+<tr><td><code>/</code></td><td>SearchGraduatesPage</td><td>USER, ADMIN</td><td>Step 1: year drop-down + name → results with Registered / Register / "Not your record"</td></tr>
+<tr><td><code>/register/:studentId</code></td><td>RegisterAlumniPage</td><td>USER, ADMIN</td><td>Step 2: contact info + dynamic education rows + dynamic organisation rows (drop-down)</td></tr>
+<tr><td><code>/me</code>, <code>/alumni/:id</code></td><td>AlumniProfilePage</td><td>owner / ADMIN</td><td>View the saved profile</td></tr>
+<tr><td><code>/admin/alumni</code></td><td>AdminAlumniListPage</td><td>ADMIN</td><td>All alumni, filter, view, delete</td></tr>
+</table>
+<p><code>AuthContext</code> keeps the logged-in user and role, <code>ProtectedRoute</code> guards pages,
+<code>api/client.js</code> centralises the HTTP calls and error conversion, and <code>ErrorAlert</code> shows the
+server message together with field errors.</p>
+
+<h2>9. Use-case flows (Deliverable #3)</h2>
+<h3>9.1 Normal flow</h3>
+<ol>
+ <li>The alumnus signs in with Google and gets role USER.</li>
+ <li>They select graduation year <b>2023</b>, type <b>"aar"</b>, and click Search; <i>Aarav Sharma (MT2021001)</i> is listed.</li>
+ <li>They click <b>Register</b>, enter contact details, add the education <i>MBA, IIM Bangalore, 2023–2025</i>, and
+     add <i>Google India – Software Engineer – 2023-07-01 – currently working</i>.</li>
+ <li>On submit, the server returns 201, and the profile page shows "Alumni registered successfully".</li>
+ <li>Searching again shows the student as <b>Registered</b>, and the ADMIN sees the new row under <b>All Alumni</b>.</li>
+</ol>
+<h3>9.2 Exception flows</h3>
+<table>
+<tr><th>#</th><th>Action</th><th>Result</th></tr>
+<tr><td>E1</td><td>Search year 2027, name "vik"</td><td>400 "Batch of 2027 has not graduated yet…"</td></tr>
+<tr><td>E2</td><td>Search with a 1-character name or no year</td><td>Client message / 400</td></tr>
+<tr><td>E3</td><td>Search 2023 "xyz"</td><td>"0 graduate(s) found" (not an error)</td></tr>
+<tr><td>E4</td><td>Register Riya Verma (already registered)</td><td>Register button hidden; API returns 409 "already registered"</td></tr>
+<tr><td>E5</td><td>Phone "123", e-mail "abc"</td><td>Field errors under the inputs; API returns 400 with fieldErrors</td></tr>
+<tr><td>E6</td><td>Education joining 2025, passing 2023</td><td>"Passing year must be on/after joining year"</td></tr>
+<tr><td>E7</td><td>Organisation leaving date before joining date, or a future date</td><td>Field error / 400</td></tr>
+<tr><td>E8</td><td>USER tries to register another student's record</td><td>"Not your record" in UI; API returns 403</td></tr>
+<tr><td>E9</td><td>USER opens <code>/admin/alumni</code> or calls <code>/api/admin/alumni</code></td><td>Access denied / 403 JSON</td></tr>
+<tr><td>E10</td><td>Not logged in, calling <code>/api/**</code></td><td>401 JSON; UI redirects to /login</td></tr>
+<tr><td>E11</td><td>USER opens <i>My Alumni Profile</i> before registering</td><td>404 "No alumni registration found … Please register first."</td></tr>
+<tr><td>E12</td><td>Backend stopped</td><td>"Cannot reach the server…" message, no crash</td></tr>
+</table>
+
+<h2>10. Testing</h2>
+<p><code>AlumniRegistrationIntegrationTest</code> contains <b>17 Spring Boot integration tests</b>, all passing. They
+use MockMvc, H2 and <code>@WithMockUser</code>, and cover the normal flow (search; register own record and view
+profile; admin registers anyone and lists all), every exception flow above (400 / 403 / 404 / 409), RBAC, the
+unauthenticated 401, and rejection of a POST without a CSRF token. The schema was also validated against MySQL by
+starting the application with <code>ddl-auto=validate</code>.</p>
+
+<h2>11. How to run</h2>
+<pre>
+# 1. Database
+mysql -u root -p &lt; database/create_alumni_tables.sql
+mysql -u root -p &lt; database/alter_alumni_tables.sql
+mysql -u root -p &lt; database/insert_alumni_data.sql
+
+# 2. Google Cloud Console → OAuth client (Web application)
+#    Redirect URI: http://localhost:8080/login/oauth2/code/google
+#    Add both Gmail accounts as Test users on the consent screen.
+# 3. backend/application-local.properties (git-ignored): DB password, client id/secret, app.security.admin-emails
+
+# 4. Run
+cd backend  &amp;&amp; mvn spring-boot:run          # http://localhost:8080
+cd frontend &amp;&amp; npm install &amp;&amp; npm run dev    # http://localhost:5173
+
+# 5. Tests
+cd backend &amp;&amp; mvn test
+</pre>
+
+<h2>12. Where to change the software (extensibility)</h2>
+<table>
+<tr><th>Change</th><th>Places to modify</th></tr>
+<tr><td>New alumni attribute (e.g. LinkedIn URL)</td><td>alter SQL (ADD COLUMN) → <code>Alumni</code> entity → request/response DTO (+ validation) → <code>AlumniMapper</code> → <code>RegisterAlumniPage</code> (input + validate) → <code>AlumniProfilePage</code></td></tr>
+<tr><td>New or changed business rule</td><td><code>AlumniService</code> (validateEducations / validateOrganisations) + mirror in <code>RegisterAlumniPage.validate()</code></td></tr>
+<tr><td>Change admin accounts</td><td><code>app.security.admin-emails</code> property (no code change)</td></tr>
+<tr><td>New role</td><td><code>Roles</code>, <code>RoleMappingOidcUserService.resolveRole</code>, <code>SecurityConfig</code> / <code>@PreAuthorize</code>, frontend <code>AuthContext</code> + <code>ProtectedRoute</code></td></tr>
+<tr><td>New endpoint / feature</td><td>Controller → Service → Repository (query) → DTO / Mapper → <code>api/client.js</code> → page + route in <code>App.jsx</code></td></tr>
+<tr><td>Error message or status</td><td>Throw the matching custom exception in the service; mapping in <code>GlobalExceptionHandler</code></td></tr>
+<tr><td>Search criteria</td><td><code>StudentRepository.searchGraduates</code> JPQL, <code>StudentController</code> params, <code>SearchGraduatesPage</code></td></tr>
+<tr><td>Database / connection</td><td><code>database/*.sql</code>, <code>application.properties</code> (<code>DB_URL</code>, credentials)</td></tr>
+</table>
+
+<h2>13. Source code</h2>
+<div class="box">GitHub repository: <a href="https://github.com/anshuu363/ESDProject"><b>https://github.com/anshuu363/ESDProject</b></a><br>
+<span class="small">backend/ (Spring Boot) · frontend/ (React) · database/ (SQL scripts) · docs/ (this report, database design PDF, notes)</span></div>
+</body></html>

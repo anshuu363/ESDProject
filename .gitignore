@@ -1,0 +1,16 @@
+# Secrets - never commit
+backend/application-local.properties
+frontend/.env
+frontend/.env.local
+*.env
+
+# Build output
+backend/target/
+frontend/node_modules/
+frontend/dist/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
