@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(__file__).resolve().parent
 REPO = "https://github.com/anshuu363/ESDProject"
 AUTHOR = "Anshuman Joshi"
+ROLL_NO = "MT2026009"
 TODAY = date.today().strftime("%d %B %Y")
 
 
@@ -271,6 +272,7 @@ def cover(title, subtitle):
   <table>
     <tr><td>Use case</td><td><b>8.2 Alumni Registration</b> (Academic ERP – Alumni &amp; Placement)</td></tr>
     <tr><td>Student</td><td>{AUTHOR}</td></tr>
+    <tr><td>Roll number</td><td>{ROLL_NO}</td></tr>
     <tr><td>Stack</td><td>Spring Boot 3.4 (Java 21) · React 18 + Vite · MySQL · Google OAuth 2.0</td></tr>
     <tr><td>GitHub repository</td><td><a href="{REPO}">{REPO}</a></td></tr>
     <tr><td>Date</td><td>{TODAY}</td></tr>
