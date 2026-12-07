@@ -145,6 +145,13 @@ Validation happens on **both** sides: the frontend for a better user experience,
 - Both are generated from the HTML in `docs/report/` with headless Chrome.
 - Pushed to https://github.com/anshuu363/ESDProject (branch `main`). The `.gitignore` excludes secrets, `node_modules`, `target`, and `dist`.
 
+## Step 9 – Real Google OAuth configured (2026-12-07)
+
+- Google Cloud OAuth client ID and secret added to `backend/application-local.properties`, which git ignores. Verified: `/oauth2/authorization/google` redirects to Google with my real client_id and redirect URI `http://localhost:8080/login/oauth2/code/google`.
+- `app.security.admin-emails` set to my **admin** Gmail, so that account gets ROLE_ADMIN.
+- In the local DB, ran `UPDATE students SET email='<normal-user gmail>' WHERE student_id=1;`, so my **normal-user** Gmail owns Aarav Sharma (MT2021001, graduated 2023) and can register itself.
+- The real Gmail addresses are kept out of git on purpose. The committed `insert_alumni_data.sql` still has the dummy `alumni.user.demo@gmail.com`, so after re-running the insert script, the UPDATE above must be run again.
+
 ---
 
 ## What I must do before the demo
