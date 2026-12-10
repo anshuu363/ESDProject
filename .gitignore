@@ -14,3 +14,6 @@ frontend/dist/
 .vscode/
 *.iml
 .DS_Store
+
+# Personal viva notes (kept local only)
+docs/VIVA_GUIDE.md

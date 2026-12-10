@@ -17,7 +17,6 @@ ESDProject/
     ├── Project_Report.pdf      final project report (includes database design)
     ├── Database_Design.pdf     Deliverable #2 as a single PDF
     ├── PROJECT_NOTES.md        step-by-step log of everything that was built
-    ├── VIVA_GUIDE.md           code walkthrough + likely viva questions
     ├── report/                 HTML sources used to generate the PDFs
     └── reference/              assignment PDFs + UML given by the course
 ```

@@ -163,7 +163,7 @@ Validation happens on **both** sides: the frontend for a better user experience,
 
 ## Step 11 – Viva preparation guide (2026-12-10)
 
-- Added `docs/VIVA_GUIDE.md`. It traces one request end-to-end, explains every file and annotation and why it matters, and lists likely viva questions with answers plus a 60-second demo script.
+- Added `docs/VIVA_GUIDE.md` (kept **local only**: git-ignored and not on GitHub). It traces one request end-to-end, explains every file and annotation and why it matters, and lists likely viva questions with answers plus a 60-second demo script.
 
 ---
 
