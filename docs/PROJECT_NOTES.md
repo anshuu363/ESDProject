@@ -161,6 +161,10 @@ Validation happens on **both** sides: the frontend for a better user experience,
 - Result: the full stack works with real Google OAuth: browser → React → Spring Security (Google) → service → JPA → MySQL.
 - Reset for a fresh demo: re-run create → alter → insert scripts, then run the `UPDATE students SET email=...` from Step 9 again.
 
+## Step 11 – Viva preparation guide (2026-12-10)
+
+- Added `docs/VIVA_GUIDE.md`. It traces one request end-to-end, explains every file and annotation and why it matters, and lists likely viva questions with answers plus a 60-second demo script.
+
 ---
 
 ## What I must do before the demo
